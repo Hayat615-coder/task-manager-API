@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db } from "../db.js";
+import { db, save } from "../db.js";
 import { HttpError } from "../errors.js";
 import { validate } from "../middleware/validate.js";
 import { checkTask } from "../validators/task.js";
@@ -34,7 +34,7 @@ router.get("/:taskId", (req, res) => {
 router.patch(
   "/:taskId",
   validate((body) => checkTask(body, { partial: true })),
-  (req, res) => {
+  async (req, res) => {
     const allowedFields = ["title", "priority", "dueDate", "tags", "status"];
     const hasChange = allowedFields.some((field) =>
       Object.prototype.hasOwnProperty.call(req.body, field),
@@ -82,12 +82,14 @@ router.patch(
     }
 
     req.task.updatedAt = new Date().toISOString();
+    await save();
     res.json(taskWithComputedFields(req.task));
   },
 );
 
-router.delete("/:taskId", requireKey, (req, res) => {
+router.delete("/:taskId", requireKey, async (req, res) => {
   db.tasks = db.tasks.filter((task) => task.id !== req.task.id);
+  await save();
   res.status(204).send();
 });
 

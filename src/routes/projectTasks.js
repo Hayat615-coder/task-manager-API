@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db } from "../db.js";
+import { db, save } from "../db.js";
 import { validate } from "../middleware/validate.js";
 import { checkTask } from "../validators/task.js";
 import { listTasks, taskWithComputedFields } from "../lib/tasks.js";
@@ -11,7 +11,7 @@ router.get("/", (req, res) => {
   res.json(listTasks(tasks, req.query));
 });
 
-router.post("/", validate(checkTask), (req, res) => {
+router.post("/", validate(checkTask), async (req, res) => {
   const now = new Date().toISOString();
   const tags = [];
   for (const tag of req.body.tags ?? []) {
@@ -34,6 +34,7 @@ router.post("/", validate(checkTask), (req, res) => {
     completedAt: null,
   };
   db.tasks.push(task);
+  await save();
 
   res.location(`/tasks/${task.id}`).status(201).json(taskWithComputedFields(task));
 });

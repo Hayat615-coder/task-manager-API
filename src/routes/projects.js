@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { db } from "../db.js";
+import { db, save } from "../db.js";
 import { HttpError } from "../errors.js";
 import { validate } from "../middleware/validate.js";
 import { checkProject } from "../validators/project.js";
@@ -29,7 +29,7 @@ router.get("/", (req, res) => {
   res.json(db.projects);
 });
 
-router.post("/", validate(checkProject), (req, res) => {
+router.post("/", validate(checkProject), async (req, res) => {
   const name = req.body.name.trim();
 
   const duplicate = db.projects.some(
@@ -47,6 +47,7 @@ router.post("/", validate(checkProject), (req, res) => {
     updatedAt: now,
   };
   db.projects.push(project);
+  await save();
 
   res.location(`/projects/${project.id}`).status(201).json(project);
 });
@@ -65,7 +66,7 @@ router.get("/:projectId", (req, res) => {
 router.patch(
   "/:projectId",
   validate((body) => checkProject(body, { partial: true })),
-  (req, res) => {
+  async (req, res) => {
     if (!Object.prototype.hasOwnProperty.call(req.body, "name")) {
       throw new HttpError(400, "Validation failed", [
         { field: "body", message: "send at least one field to change" },
@@ -84,11 +85,12 @@ router.patch(
 
     req.project.name = name;
     req.project.updatedAt = new Date().toISOString();
+    await save();
     res.json(req.project);
   },
 );
 
-router.delete("/:projectId", requireKey, (req, res) => {
+router.delete("/:projectId", requireKey, async (req, res) => {
   const projectTasks = db.tasks.filter(
     (task) => task.projectId === req.project.id,
   );
@@ -105,6 +107,7 @@ router.delete("/:projectId", requireKey, (req, res) => {
     db.tasks = db.tasks.filter((task) => task.projectId !== req.project.id);
   }
 
+  await save();
   res.status(204).send();
 });
 
