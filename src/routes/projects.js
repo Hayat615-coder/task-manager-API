@@ -1,6 +1,9 @@
 import { Router } from "express";
 import { db } from "../db.js";
 import { HttpError } from "../errors.js";
+import { validate } from "../middleware/validate.js";
+import { checkProject } from "../validators/project.js";
+import projectTasksRouter from "./projectTasks.js";
 
 const router = Router();
 
@@ -19,17 +22,14 @@ router.param("projectId", (req, res, next, id) => {
   next();
 });
 
+router.use("/:projectId/tasks", projectTasksRouter);
+
 router.get("/", (req, res) => {
   res.json(db.projects);
 });
 
-router.post("/", (req, res) => {
-  const name = typeof req.body?.name === "string" ? req.body.name.trim() : "";
-  if (!name) {
-    throw new HttpError(400, "Validation failed", [
-      { field: "name", message: "name is required" },
-    ]);
-  }
+router.post("/", validate(checkProject), (req, res) => {
+  const name = req.body.name.trim();
 
   const duplicate = db.projects.some(
     (project) => project.name.toLowerCase() === name.toLowerCase(),
@@ -61,32 +61,30 @@ router.get("/:projectId", (req, res) => {
   res.json({ ...req.project, taskCounts });
 });
 
-router.patch("/:projectId", (req, res) => {
-  if (req.body === undefined || Object.keys(req.body).length === 0) {
-    throw new HttpError(400, "Validation failed", [
-      { field: "body", message: "send at least one field to change" },
-    ]);
-  }
+router.patch(
+  "/:projectId",
+  validate((body) => checkProject(body, { partial: true })),
+  (req, res) => {
+    if (!Object.prototype.hasOwnProperty.call(req.body, "name")) {
+      throw new HttpError(400, "Validation failed", [
+        { field: "body", message: "send at least one field to change" },
+      ]);
+    }
 
-  const name = typeof req.body.name === "string" ? req.body.name.trim() : "";
-  if (!name) {
-    throw new HttpError(400, "Validation failed", [
-      { field: "name", message: "name is required" },
-    ]);
-  }
+    const name = req.body.name.trim();
+    const duplicate = db.projects.some(
+      (project) =>
+        project.id !== req.project.id &&
+        project.name.toLowerCase() === name.toLowerCase(),
+    );
+    if (duplicate) {
+      throw new HttpError(409, "A project with this name already exists");
+    }
 
-  const duplicate = db.projects.some(
-    (project) =>
-      project.id !== req.project.id &&
-      project.name.toLowerCase() === name.toLowerCase(),
-  );
-  if (duplicate) {
-    throw new HttpError(409, "A project with this name already exists");
-  }
-
-  req.project.name = name;
-  req.project.updatedAt = new Date().toISOString();
-  res.json(req.project);
-});
+    req.project.name = name;
+    req.project.updatedAt = new Date().toISOString();
+    res.json(req.project);
+  },
+);
 
 export default router;
