@@ -4,6 +4,7 @@ import { requestId } from "./middleware/requestId.js";
 import { notFound } from "./middleware/notFound.js";
 import { errorHandler } from "./middleware/errorHandler.js";
 import { HttpError } from "./errors.js";
+import projectsRouter from "./routes/projects.js";
 
 const app = express();
 
@@ -21,6 +22,8 @@ app.get("/health", (req, res) => {
 app.get("/boom", (req, res, next) => {
   next(new HttpError(500, "Intentional boom"));
 });
+
+app.use("/projects", projectsRouter);
 
 app.use(notFound);
 app.use(errorHandler);
