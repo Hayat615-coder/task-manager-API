@@ -67,18 +67,21 @@ router.patch(
 
     if (Object.prototype.hasOwnProperty.call(req.body, "status")) {
       const from = req.task.status;
-      const to = req.task.status = req.body.status;
+      const to = req.body.status;
       const allowed = {
         open: ["open", "in_progress"],
         in_progress: ["in_progress", "done", "open"],
         done: ["done", "in_progress"],
       };
       if (!allowed[from].includes(to)) {
-        req.task.status = from;
         throw new HttpError(409, `Cannot move a task from ${from} to ${to}`);
       }
-      req.task.completedAt =
-        to === "done" ? new Date().toISOString() : null;
+
+      if (to !== from) {
+        req.task.status = to;
+        req.task.completedAt =
+          to === "done" ? new Date().toISOString() : null;
+      }
     }
 
     req.task.updatedAt = new Date().toISOString();
