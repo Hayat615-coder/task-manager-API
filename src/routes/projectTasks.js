@@ -2,15 +2,13 @@ import { Router } from "express";
 import { db } from "../db.js";
 import { validate } from "../middleware/validate.js";
 import { checkTask } from "../validators/task.js";
-import { taskWithComputedFields } from "../lib/tasks.js";
+import { listTasks, taskWithComputedFields } from "../lib/tasks.js";
 
 const router = Router({ mergeParams: true });
 
 router.get("/", (req, res) => {
-  const tasks = db.tasks
-    .filter((task) => task.projectId === req.project.id)
-    .map(taskWithComputedFields);
-  res.json(tasks);
+  const tasks = db.tasks.filter((task) => task.projectId === req.project.id);
+  res.json(listTasks(tasks, req.query));
 });
 
 router.post("/", validate(checkTask), (req, res) => {

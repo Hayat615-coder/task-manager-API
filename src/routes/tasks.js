@@ -3,7 +3,7 @@ import { db } from "../db.js";
 import { HttpError } from "../errors.js";
 import { validate } from "../middleware/validate.js";
 import { checkTask } from "../validators/task.js";
-import { taskWithComputedFields } from "../lib/tasks.js";
+import { listTasks, taskWithComputedFields } from "../lib/tasks.js";
 
 const router = Router();
 
@@ -23,7 +23,7 @@ router.param("taskId", (req, res, next, id) => {
 });
 
 router.get("/", (req, res) => {
-  res.json(db.tasks.map(taskWithComputedFields));
+  res.json(listTasks(db.tasks, req.query));
 });
 
 router.get("/:taskId", (req, res) => {
