@@ -4,6 +4,7 @@ import { HttpError } from "../errors.js";
 import { validate } from "../middleware/validate.js";
 import { checkProject } from "../validators/project.js";
 import projectTasksRouter from "./projectTasks.js";
+import { requireKey } from "../middleware/requireKey.js";
 
 const router = Router();
 
@@ -86,5 +87,25 @@ router.patch(
     res.json(req.project);
   },
 );
+
+router.delete("/:projectId", requireKey, (req, res) => {
+  const projectTasks = db.tasks.filter(
+    (task) => task.projectId === req.project.id,
+  );
+
+  if (projectTasks.length > 0 && req.query.force !== "true") {
+    throw new HttpError(
+      409,
+      `Project still has ${projectTasks.length} tasks. Add ?force=true to delete them too`,
+    );
+  }
+
+  db.projects = db.projects.filter((project) => project.id !== req.project.id);
+  if (req.query.force === "true") {
+    db.tasks = db.tasks.filter((task) => task.projectId !== req.project.id);
+  }
+
+  res.status(204).send();
+});
 
 export default router;

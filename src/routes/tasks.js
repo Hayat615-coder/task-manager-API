@@ -4,6 +4,7 @@ import { HttpError } from "../errors.js";
 import { validate } from "../middleware/validate.js";
 import { checkTask } from "../validators/task.js";
 import { listTasks, taskWithComputedFields } from "../lib/tasks.js";
+import { requireKey } from "../middleware/requireKey.js";
 
 const router = Router();
 
@@ -70,7 +71,7 @@ router.patch(
       const allowed = {
         open: ["open", "in_progress"],
         in_progress: ["in_progress", "done", "open"],
-        done: ["done", "in_progress", "open"],
+        done: ["done", "in_progress"],
       };
       if (!allowed[from].includes(to)) {
         req.task.status = from;
@@ -84,5 +85,10 @@ router.patch(
     res.json(taskWithComputedFields(req.task));
   },
 );
+
+router.delete("/:taskId", requireKey, (req, res) => {
+  db.tasks = db.tasks.filter((task) => task.id !== req.task.id);
+  res.status(204).send();
+});
 
 export default router;

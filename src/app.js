@@ -6,6 +6,7 @@ import { errorHandler } from "./middleware/errorHandler.js";
 import { HttpError } from "./errors.js";
 import projectsRouter from "./routes/projects.js";
 import tasksRouter from "./routes/tasks.js";
+import statsRouter from "./routes/stats.js";
 
 const app = express();
 
@@ -26,6 +27,7 @@ app.get("/boom", (req, res, next) => {
 
 app.use("/projects", projectsRouter);
 app.use("/tasks", tasksRouter);
+app.use("/stats", statsRouter);
 
 app.use(notFound);
 app.use(errorHandler);
